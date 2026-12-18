@@ -1,71 +1,673 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Welcome</title>
-<style>
-  :root{color-scheme:light dark}
-  body{font-family:Arial,Helvetica,sans-serif;max-width:520px;margin:60px auto;padding:0 20px;line-height:1.5;color:#222;background:#fff}
-  @media (prefers-color-scheme:dark){body{color:#eee;background:#111}}
-  h1{font-size:22px}
-  .box{border:1px solid #888;border-radius:8px;padding:18px;margin:20px 0}
-  ul{padding-left:20px}
-  button{padding:10px 18px;font-size:15px;margin-right:10px;cursor:pointer;border-radius:6px;border:1px solid #888}
-  #proceed{background:#1a7f37;color:#fff;border-color:#1a7f37}
-  #decline{background:transparent}
-  #result{margin-top:20px;font-size:14px}
-  #content{display:none;margin-top:30px}
-</style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#070b12" />
+  <meta name="description" content="Shaan — Windows internals, low-level systems, and cybersecurity research through independent experiments." />
+  <title>Shaan</title>
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            ink: "#070b12",
+            panel: "#0d1420",
+            cyan: "#67e8f9",
+            ice: "#b8f5ff",
+            muted: "#91a0b4"
+          },
+          fontFamily: {
+            sans: ["Inter", "ui-sans-serif", "system-ui", "sans-serif"],
+            display: ["Space Grotesk", "Inter", "sans-serif"]
+          }
+        }
+      }
+    };
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/devicons/devicon@v2.16.0/devicon.min.css">
+  <style>
+    :root { color-scheme: dark; --cyan:#67e8f9; --line:rgba(160,190,220,.13); }
+    * { box-sizing:border-box; }
+    html { scroll-behavior:smooth; background:#070b12; }
+    body { margin:0; background:#070b12; color:#e9f2fb; font-family:Inter,system-ui,sans-serif; overflow-x:hidden; }
+    body::before { content:""; position:fixed; inset:0; z-index:1; pointer-events:none; opacity:.12; background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.92' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.28'/%3E%3C/svg%3E"); }
+    a { color:inherit; text-decoration:none; }
+    button { font:inherit; }
+    #scene { position:fixed; inset:0; z-index:0; pointer-events:none; opacity:.86; }
+    .ambient { position:fixed; inset:0; z-index:0; pointer-events:none; background:radial-gradient(ellipse at 50% 15%,rgba(22,92,117,.16),transparent 44%),linear-gradient(180deg,rgba(5,10,18,.08),#070b12 92%); }
+    .page { position:relative; z-index:2; }
+    .wrap { width:min(1160px,calc(100% - 48px)); margin-inline:auto; }
+    .nav-shell { position:fixed; top:20px; left:50%; transform:translateX(-50%); z-index:20; width:min(1060px,calc(100% - 32px)); }
+    .nav { min-height:64px; padding:9px 11px 9px 20px; display:flex; align-items:center; justify-content:space-between; border:1px solid rgba(173,218,237,.16); border-radius:22px; background:rgba(8,15,25,.76); backdrop-filter:blur(22px); box-shadow:0 12px 50px rgba(0,0,0,.25); }
+    .brand { font:600 16px "Space Grotesk"; letter-spacing:-.04em; }
+    .brand span { color:var(--cyan); }
+    .nav-links { display:flex; gap:5px; align-items:center; }
+    .nav-links a { font-size:12px; color:#91a0b4; padding:11px 14px; border-radius:13px; transition:.25s ease; }
+    .nav-links a:hover,.nav-links a.active { color:#eaffff; background:rgba(103,232,249,.12); box-shadow:inset 0 0 0 1px rgba(103,232,249,.14); }
+    .nav-right { display:flex; align-items:center; gap:10px; }
+    .status { display:flex; align-items:center; gap:8px; color:#9eb0c2; font:10px "DM Mono"; letter-spacing:.06em; }
+    .pulse { width:7px; height:7px; border-radius:50%; background:#62f3b2; box-shadow:0 0 12px #62f3b2; animation:pulse 1.8s infinite; }
+    @keyframes pulse { 50% { opacity:.4; box-shadow:0 0 3px #62f3b2; } }
+    .pill-btn { display:inline-flex; align-items:center; justify-content:center; gap:9px; border:1px solid rgba(103,232,249,.42); color:#dffcff; background:rgba(103,232,249,.10); padding:12px 18px; border-radius:999px; font-size:12px; font-weight:600; transition:transform .25s,background .25s,box-shadow .25s; box-shadow:0 0 24px rgba(103,232,249,.07); }
+    .pill-btn:hover { transform:translateY(-3px); background:rgba(103,232,249,.18); box-shadow:0 0 28px rgba(103,232,249,.2); }
+    .menu-btn { display:none; border:1px solid var(--line); background:#101b29; color:#dffcff; border-radius:13px; padding:9px 12px; }
+    section { position:relative; scroll-margin-top:100px; }
+    .hero { min-height:100svh; display:grid; place-items:center; padding:150px 0 90px; text-align:center; }
+    .hero-inner { max-width:900px; margin:auto; }
+    .eyebrow { display:inline-flex; align-items:center; gap:9px; border:1px solid rgba(103,232,249,.2); border-radius:999px; padding:9px 14px; color:#b5d2df; background:rgba(10,24,36,.58); font:10px "DM Mono"; letter-spacing:.11em; text-transform:uppercase; }
+    .hero h1 { font:600 clamp(54px,9vw,108px)/.98 "Space Grotesk"; letter-spacing:-.075em; margin:26px 0 20px; }
+    .hero h1 .accent { color:var(--cyan); text-shadow:0 0 45px rgba(103,232,249,.2); }
+    .hero-sub { font:500 clamp(20px,3.2vw,34px)/1.25 "Space Grotesk"; color:#b7f5ff; letter-spacing:-.04em; }
+    .hero-copy { max-width:630px; margin:22px auto 0; color:#9aaabd; font-size:15px; line-height:1.9; }
+    .hero-actions { display:flex; justify-content:center; flex-wrap:wrap; gap:12px; margin-top:32px; }
+    .ghost-btn { display:inline-flex; align-items:center; justify-content:center; padding:12px 18px; border:1px solid var(--line); border-radius:999px; color:#b7c5d4; font-size:12px; transition:.25s; }
+    .ghost-btn:hover { border-color:rgba(103,232,249,.4); color:white; transform:translateY(-2px); }
+    .scroll-note { position:absolute; bottom:30px; left:50%; transform:translateX(-50%); color:#647589; font:10px "DM Mono"; letter-spacing:.16em; text-transform:uppercase; display:flex; gap:10px; align-items:center; }
+    .scroll-note::before { content:""; width:34px; height:1px; background:linear-gradient(90deg,transparent,var(--cyan)); }
+    .section { padding:125px 0; }
+    .section-head { margin-bottom:52px; }
+    .kicker { color:var(--cyan); font:10px "DM Mono"; letter-spacing:.18em; text-transform:uppercase; }
+    .section-title { font:600 clamp(36px,6vw,66px)/1.05 "Space Grotesk"; letter-spacing:-.065em; margin:15px 0 0; }
+    .section-intro { color:#95a5b8; max-width:620px; line-height:1.85; font-size:14px; margin-top:18px; }
+    .about-grid { display:grid; grid-template-columns:1fr .78fr; gap:24px; align-items:stretch; }
+    .glass { background:linear-gradient(145deg,rgba(16,29,43,.84),rgba(9,16,27,.76)); border:1px solid var(--line); border-radius:25px; box-shadow:0 20px 70px rgba(0,0,0,.18); }
+    .about-copy { padding:34px; }
+    .about-copy p { color:#aebdcd; font-size:15px; line-height:2; margin:0 0 20px; }
+    .about-copy p:last-child { margin-bottom:0; }
+    .about-side { padding:30px; display:flex; flex-direction:column; justify-content:space-between; min-height:330px; }
+    .orbit-mark { width:112px; height:112px; border:1px solid rgba(103,232,249,.28); border-radius:50%; display:grid; place-items:center; position:relative; margin:12px auto 30px; box-shadow:0 0 50px rgba(103,232,249,.08),inset 0 0 30px rgba(103,232,249,.05); }
+    .orbit-mark::before,.orbit-mark::after { content:""; position:absolute; inset:-12px; border:1px solid rgba(103,232,249,.12); border-radius:50%; transform:rotateX(68deg); }
+    .orbit-mark::after { inset:-22px; transform:rotateY(68deg); }
+    .orbit-mark span { font:600 32px "Space Grotesk"; color:var(--cyan); letter-spacing:-.08em; }
+    .meta-row { display:flex; justify-content:space-between; gap:15px; padding:15px 0; border-top:1px solid var(--line); font-size:12px; }
+    .meta-row span:first-child { color:#74869b; }
+    .meta-row span:last-child { color:#d4e1ed; text-align:right; }
+    .stage-note { margin-top:20px; color:#617488; font:10px "DM Mono"; letter-spacing:.1em; text-transform:uppercase; }
+    .focus-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:14px; }
+    .focus-card { padding:26px; min-height:210px; transition:transform .3s,border-color .3s; }
+    .focus-card:hover { transform:translateY(-6px); border-color:rgba(103,232,249,.35); }
+    .card-index { color:#5e7c91; font:11px "DM Mono"; }
+    .focus-card h3 { font:500 21px "Space Grotesk"; margin:28px 0 10px; }
+    .focus-card p { color:#8fa0b3; font-size:13px; line-height:1.8; margin:0; }
+
+    .network-wrap { padding:28px; }
+    .network-top { display:flex; flex-direction:column; align-items:center; gap:16px; text-align:center; }
+    .network-top p { color:#8294a8; font:10px "DM Mono"; letter-spacing:.16em; margin:0; }
+    .network-top p span { color:#5c7185; }
+    .use-btn { border:1px solid rgba(103,232,249,.45); border-radius:999px; padding:13px 30px; color:#dffcff; background:rgba(103,232,249,.08); font:11px "DM Mono"; letter-spacing:.14em; transition:.3s; cursor:pointer; }
+    .use-btn:hover,.use-btn.active { box-shadow:0 0 25px rgba(103,232,249,.2),inset 0 0 18px rgba(103,232,249,.08); border-color:var(--cyan); }
+    .network-stage { position:relative; min-height:430px; margin-top:22px; overflow:hidden; border-radius:20px; background:radial-gradient(ellipse at center,rgba(23,94,116,.15),transparent 58%); }
+    #network-lines { position:absolute; inset:0; width:100%; height:100%; opacity:0; transition:opacity .7s; }
+    .network-stage.revealed #network-lines { opacity:1; }
+    .network-core { position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); width:118px; height:118px; border-radius:50%; border:1px solid rgba(103,232,249,.14); box-shadow:inset 0 0 40px rgba(103,232,249,.05),0 0 60px rgba(103,232,249,.05); display:grid; place-items:center; opacity:0; transition:opacity .9s ease .15s; }
+    .network-core::before { content:""; width:8px; height:8px; border-radius:50%; background:var(--cyan); box-shadow:0 0 22px var(--cyan); }
+    .network-stage.revealed .network-core { opacity:1; }
+    .network-node { position:absolute; transform:translate(-50%,-50%) scale(.8); width:68px; height:68px; border:1px solid rgba(103,232,249,.22); background:rgba(9,20,32,.94); border-radius:50%; display:grid; place-items:center; color:#8ba6b8; font-size:26px; opacity:0; cursor:pointer; transition-property:opacity,transform,color,border-color,box-shadow; transition-duration:.6s,.6s,.25s,.25s,.25s; transition-timing-function:cubic-bezier(.16,1,.3,1),cubic-bezier(.16,1,.3,1),ease,ease,ease; transition-delay:calc(var(--n,0) * 55ms),calc(var(--n,0) * 55ms),0s,0s,0s; }
+    .network-stage.revealed .network-node { opacity:1; transform:translate(-50%,-50%) scale(1); }
+    .network-node:hover,.network-node.selected { color:var(--cyan); border-color:rgba(103,232,249,.8); box-shadow:0 0 25px rgba(103,232,249,.18),inset 0 0 18px rgba(103,232,249,.08); }
+    .network-node i[class*="devicon"] { font-size:30px; line-height:1; }
+    .network-node small { position:absolute; left:50%; top:calc(100% + 9px); transform:translateX(-50%); font:9px "DM Mono"; color:#8da0b2; white-space:nowrap; letter-spacing:.08em; pointer-events:none; }
+    .network-node.label-top small { top:auto; bottom:calc(100% + 9px); }
+    .network-info { min-height:76px; padding:18px 20px; border:1px solid var(--line); border-radius:17px; background:rgba(5,12,21,.55); }
+    .network-info strong { display:block; color:#dffcff; font:500 16px "Space Grotesk"; }
+    .network-info span { display:block; color:#8497aa; font-size:12px; line-height:1.7; margin-top:5px; }
+
+    .projects-grid { display:grid; grid-template-columns:1.1fr .9fr; gap:16px; align-items:start; }
+    .featured { padding:32px; min-height:390px; position:relative; overflow:hidden; }
+    .featured::after { content:""; position:absolute; width:300px; height:300px; right:-90px; top:-100px; border-radius:50%; border:1px solid rgba(103,232,249,.14); box-shadow:0 0 0 25px rgba(103,232,249,.025),0 0 0 55px rgba(103,232,249,.02); pointer-events:none; }
+    .tag { display:inline-flex; padding:7px 10px; border:1px solid rgba(103,232,249,.2); border-radius:999px; color:#9deefa; font:9px "DM Mono"; letter-spacing:.12em; text-transform:uppercase; }
+    .featured h3 { font:600 clamp(30px,4vw,46px) "Space Grotesk"; letter-spacing:-.06em; margin:25px 0 12px; }
+    .featured p { color:#9aabbd; font-size:14px; line-height:1.9; max-width:550px; }
+    .project-tabs { display:flex; gap:7px; flex-wrap:wrap; margin:25px 0 16px; }
+    .project-tabs button { border:1px solid var(--line); border-radius:999px; padding:9px 13px; color:#8497aa; background:transparent; font:10px "DM Mono"; cursor:pointer; }
+    .project-tabs button.active { color:#dffcff; border-color:rgba(103,232,249,.45); background:rgba(103,232,249,.09); }
+    .project-detail { color:#c0ceda!important; font-size:12px!important; min-height:48px; }
+    .link-row { display:flex; gap:9px; flex-wrap:wrap; margin-top:22px; }
+    .link-chip { display:inline-flex; align-items:center; gap:7px; padding:9px 14px; border:1px solid var(--line); border-radius:999px; color:#a9bccd; font:10px "DM Mono"; letter-spacing:.1em; transition:.25s; }
+    .link-chip:hover { color:#dffcff; border-color:rgba(103,232,249,.45); background:rgba(103,232,249,.07); transform:translateY(-2px); }
+    .project-list { display:grid; gap:12px; }
+    .project-item { padding:22px 24px; display:flex; align-items:center; justify-content:space-between; gap:20px; transition:.25s; }
+    .project-item:hover { transform:translateX(5px); border-color:rgba(103,232,249,.35); }
+    .project-item h4 { font:500 16px "Space Grotesk"; margin:0 0 6px; }
+    .project-item p { color:#8495a8; font-size:11px; line-height:1.7; margin:0; }
+    .arrow { color:var(--cyan); font-size:20px; flex-shrink:0; }
+    .lab-note { margin-top:16px; color:#5f7488; font:10px "DM Mono"; letter-spacing:.08em; line-height:1.9; }
+
+    .timeline { position:relative; max-width:850px; margin:auto; }
+    .timeline::before { content:""; position:absolute; left:18px; top:12px; bottom:12px; width:1px; background:linear-gradient(var(--cyan),rgba(103,232,249,.05)); }
+    .step { position:relative; padding:0 0 34px 64px; }
+    .step:last-child { padding-bottom:0; }
+    .step-dot { position:absolute; left:10px; top:5px; width:17px; height:17px; border:1px solid var(--cyan); border-radius:50%; background:#08121d; box-shadow:0 0 17px rgba(103,232,249,.3); }
+    .step small { color:#5f8397; font:10px "DM Mono"; letter-spacing:.13em; }
+    .step h3 { font:500 22px "Space Grotesk"; margin:7px 0; }
+    .step p { color:#91a1b3; font-size:13px; line-height:1.8; max-width:650px; margin:0; }
+    .contact-panel { padding:42px; display:grid; grid-template-columns:1fr .9fr; gap:35px; }
+    .contact-panel h3 { font:600 clamp(28px,4vw,42px)/1.1 "Space Grotesk"; letter-spacing:-.06em; margin:12px 0 15px; }
+    .contact-panel p { color:#92a3b6; font-size:13px; line-height:1.9; }
+    .contact-links { display:grid; gap:10px; margin-top:25px; }
+    .contact-link { display:flex; justify-content:space-between; align-items:center; padding:15px 17px; border:1px solid var(--line); border-radius:14px; color:#c5d3df; font-size:12px; transition:.25s; }
+    .contact-link:hover { border-color:rgba(103,232,249,.4); color:#fff; transform:translateX(4px); }
+    .contact-link span:last-child { color:var(--cyan); }
+    .contact-form { display:grid; gap:12px; }
+    .contact-form input,.contact-form textarea { width:100%; padding:14px 15px; border-radius:13px; border:1px solid var(--line); background:rgba(4,10,18,.58); color:#e9f2fb; outline:none; font:12px Inter; }
+    .contact-form input:focus,.contact-form textarea:focus { border-color:rgba(103,232,249,.55); box-shadow:0 0 0 3px rgba(103,232,249,.07); }
+    .contact-form textarea { min-height:120px; resize:vertical; }
+    footer { padding:30px 0 45px; color:#627387; font:10px "DM Mono"; letter-spacing:.08em; display:flex; justify-content:space-between; gap:20px; flex-wrap:wrap; border-top:1px solid var(--line); }
+    .reveal { opacity:0; transform:translateY(24px); transition:opacity .8s ease,transform .8s cubic-bezier(.2,.7,.2,1); }
+    .reveal.visible { opacity:1; transform:translateY(0); }
+    .motion-off *, .motion-off *::before, .motion-off *::after { animation-play-state:paused!important; scroll-behavior:auto!important; transition:none!important; }
+
+    #scene { animation:sceneIn 2.6s ease .25s both; }
+    @keyframes sceneIn { from { opacity:0; } to { opacity:.86; } }
+
+    .intro { opacity:0; transform:translateY(16px); animation:introRise 1s cubic-bezier(.16,1,.3,1) forwards; animation-delay:var(--d,0s); }
+    @keyframes introRise { to { opacity:1; transform:translateY(0); } }
+
+    .intro-title { display:inline-block; opacity:0; transform:translateY(22px); filter:blur(16px); animation:introFocus 1.7s cubic-bezier(.16,1,.3,1) forwards; animation-delay:var(--d,0s); }
+    @keyframes introFocus { to { opacity:1; transform:translateY(0); filter:blur(0); } }
+
+    .intro-line { width:110px; height:1px; margin:0 auto 26px; background:linear-gradient(90deg,transparent,rgba(103,232,249,.8),transparent); transform:scaleX(0); animation:lineGrow 1.3s cubic-bezier(.16,1,.3,1) forwards; animation-delay:var(--d,0s); }
+    @keyframes lineGrow { to { transform:scaleX(1); } }
+
+    .nav-shell { animation:navIn 1.1s cubic-bezier(.16,1,.3,1) .95s both; }
+    @keyframes navIn { from { opacity:0; transform:translateX(-50%) translateY(-14px); } to { opacity:1; transform:translateX(-50%) translateY(0); } }
+
+    @media (prefers-reduced-motion: reduce) {
+      .intro, .intro-title, .intro-line, #scene { animation:none!important; opacity:1; transform:none; filter:none; }
+      .intro-line { transform:scaleX(1); }
+      .nav-shell { animation:none!important; opacity:1; transform:translateX(-50%); }
+      #scene { opacity:.86; }
+    }
+
+    @media (max-width:850px) {
+      .nav-links { display:none; position:absolute; top:74px; left:0; right:0; padding:12px; border:1px solid var(--line); border-radius:18px; background:rgba(8,15,25,.96); backdrop-filter:blur(20px); flex-direction:column; align-items:stretch; }
+      .nav-links.open { display:flex; }
+      .nav-links a { padding:13px 15px; }
+      .menu-btn { display:block; }
+      .status { display:none; }
+      .about-grid,.projects-grid,.contact-panel { grid-template-columns:1fr; }
+      .focus-grid { grid-template-columns:1fr 1fr; }
+      .section { padding:95px 0; }
+    }
+    @media (max-width:560px) {
+      .wrap { width:min(100% - 30px,1160px); }
+      .nav-shell { top:10px; width:calc(100% - 20px); }
+      .nav { min-height:58px; padding-left:15px; }
+      .nav-right .pill-btn { display:none; }
+      .hero { padding-top:125px; min-height:92svh; }
+      .hero-copy { font-size:13px; }
+      .section-head { margin-bottom:34px; }
+      .about-copy,.about-side,.featured,.contact-panel { padding:23px; }
+      .focus-grid { grid-template-columns:1fr; }
+      .network-wrap { padding:17px; }
+      .network-stage { min-height:380px; }
+      .network-node { width:50px; height:50px; font-size:19px; }
+      .network-node i[class*="devicon"] { font-size:24px; }
+      .network-node small { font-size:8px; top:calc(100% + 7px); }
+      .network-node.label-top small { bottom:calc(100% + 7px); }
+      .project-item { padding:18px; }
+    }
+  </style>
 </head>
 <body>
+  <canvas id="scene" aria-hidden="true"></canvas>
+  <div class="ambient" aria-hidden="true"></div>
 
-<h1>Before you continue</h1>
-<div class="box">
-  <p>This site records basic visit information when you click <strong>Proceed</strong>:</p>
-  <ul>
-    <li>Your IP address</li>
-    <li>Approximate location (country / region / city, from your IP)</li>
-    <li>Device &amp; browser info (user agent)</li>
-    <li>The page that referred you here</li>
-    <li>Date and time of your visit</li>
-  </ul>
-  <p>This is used only to help us understand and support our visitors. Nothing is recorded unless you choose to proceed.</p>
-  <p><strong>Do you wish to proceed?</strong></p>
-  <button id="proceed">Yes, proceed</button>
-  <button id="decline">No</button>
-  <div id="result"></div>
-</div>
+  <div class="page">
+    <div class="nav-shell">
+      <nav class="nav" aria-label="Main navigation">
+        <a class="brand" href="#home" aria-label="Shaan home">shaan<span>.</span></a>
+        <div class="nav-links" id="navLinks">
+          <a href="#home" class="active">Home</a>
+          <a href="#about">About</a>
+          <a href="#focus">Focus</a>
+          <a href="#stack">Stack</a>
+          <a href="#projects">Projects</a>
+          <a href="#process">Process</a>
+          <a href="#contact">Contact</a>
+        </div>
+        <div class="nav-right">
+          <div class="status"><i class="pulse"></i> OPEN TO IDEAS</div>
+          <a class="pill-btn" href="#contact">Let's connect <span>↗</span></a>
+          <button class="menu-btn" id="menuBtn" aria-label="Toggle navigation" aria-expanded="false">☰</button>
+        </div>
+      </nav>
+    </div>
 
-<div id="content">
-  <h2>Welcome</h2>
-  <p>This is where your real page content goes. Replace this block with whatever you want visitors to see after they agree.</p>
-</div>
+    <main>
+      <section class="hero wrap" id="home">
+        <div class="hero-inner">
+          <div class="intro-line" style="--d:.55s"></div>
 
-<script>
-document.getElementById('decline').onclick = function () {
-  document.querySelector('.box').style.display = 'none';
-  document.getElementById('result').textContent = '';
-  var msg = document.createElement('p');
-  msg.textContent = 'Okay — nothing was recorded. You can close this page.';
-  document.body.insertBefore(msg, document.getElementById('content'));
-};
+          <div class="eyebrow intro" style="--d:.95s">
+            <i class="pulse"></i> WINDOWS INTERNALS · SYSTEMS · SECURITY
+          </div>
 
-document.getElementById('proceed').onclick = async function () {
-  var btn = this;
-  btn.disabled = true;
-  document.getElementById('result').textContent = 'Recording...';
-  try {
-    var r = await fetch('/.netlify/functions/log', { method: 'POST' });
-    if (!r.ok) throw new Error('log failed: ' + r.status);
-    document.getElementById('result').textContent = 'Thanks — recorded.';
-  } catch (e) {
-    document.getElementById('result').textContent = 'Could not record your visit (' + e.message + '), but you can still continue.';
-  }
-  document.querySelector('.box').style.display = 'none';
-  document.getElementById('content').style.display = 'block';
-};
-</script>
+          <h1>
+            <span class="intro-title" style="--d:1.2s">Hi, I'm</span>
+            <span class="intro-title accent" style="--d:1.55s">Shaan.</span>
+          </h1>
 
+          <div class="hero-sub intro" style="--d:2.05s">I explore what happens beneath the surface.</div>
+
+          <p class="hero-copy intro" style="--d:2.4s">
+            I build, inspect, and take apart software to understand how systems really work.
+            My time goes into Windows internals, low-level programming, and the security side of
+            how processes and memory behave.
+          </p>
+
+          <div class="hero-actions intro" style="--d:2.75s">
+            <a class="pill-btn" href="#projects">See what I've been working on <span>↘</span></a>
+            <a class="ghost-btn" href="#about">A little about me</a>
+          </div>
+        </div>
+        <div class="scroll-note intro" style="--d:3.15s">Scroll to explore</div>
+      </section>
+
+      <section class="section wrap" id="about">
+        <div class="section-head reveal">
+          <div class="kicker">01 / About</div>
+          <h2 class="section-title">The curiosity behind<br>the code.</h2>
+          <p class="section-intro">A little context on what I study, how I learn, and the questions that keep me building.</p>
+        </div>
+        <div class="about-grid">
+          <article class="glass about-copy reveal">
+            <p>I am Shaan, a developer with a strong interest in computer engineering, system architecture, and cybersecurity. Over the past 11 months, I have focused on exploring Windows internals, low-level systems, and malware development. I have intermediate knowledge of C++, C#, and Python, along with foundational experience in Android application development using Kotlin.</p>
+            <p>I learn by building, experimenting, and analysing technical behaviour in isolated lab environments. I am especially interested in how software interacts with an operating system, how processes and memory are organised, and how security concepts can be understood from both offensive and defensive perspectives.</p>
+            <div class="stage-note">A practical approach · Learn by building</div>
+          </article>
+          <aside class="glass about-side reveal">
+            <div>
+              <div class="orbit-mark"><span>S.</span></div>
+              <div class="meta-row"><span>Primary interests</span><span>Systems · Security</span></div>
+              <div class="meta-row"><span>Languages</span><span>C++ · C# · Python</span></div>
+              <div class="meta-row"><span>Also exploring</span><span>Kotlin · Web</span></div>
+            </div>
+            <div class="stage-note">Curiosity, translated into code.</div>
+          </aside>
+        </div>
+      </section>
+
+      <section class="section wrap" id="focus">
+        <div class="section-head reveal">
+          <div class="kicker">02 / What I work on</div>
+          <h2 class="section-title">Areas of focus.</h2>
+          <p class="section-intro">The subjects I return to most often, approached through research, small experiments, and hands-on projects.</p>
+        </div>
+        <div class="focus-grid">
+          <article class="glass focus-card reveal"><div class="card-index">01 — SYSTEMS</div><h3>Windows Internals</h3><p>Understanding processes, memory, system structures, and the relationship between applications and the operating system.</p></article>
+          <article class="glass focus-card reveal"><div class="card-index">02 — SECURITY</div><h3>Cybersecurity</h3><p>Studying security concepts, analysing software behaviour, and learning how defensive and offensive techniques work in controlled environments.</p></article>
+          <article class="glass focus-card reveal"><div class="card-index">03 — DEVELOPMENT</div><h3>Software Engineering</h3><p>Building utilities and experiments with C++, C#, Python, and web technologies, with an emphasis on understanding the implementation.</p></article>
+        </div>
+      </section>
+
+      <section class="section wrap" id="stack">
+        <div class="section-head reveal">
+          <div class="kicker">03 / Technology</div>
+          <h2 class="section-title">Tools I work with.</h2>
+          <p class="section-intro">Tap the button in the centre to reveal the constellation. Select any node to see where it fits into my workflow.</p>
+        </div>
+        <div class="glass network-wrap reveal">
+          <div class="network-top">
+            <p>TECHNOLOGY CONSTELLATION <span>/ INTERACTIVE</span></p>
+            <button class="use-btn" id="useBtn" type="button">I USE</button>
+          </div>
+
+          <div class="network-stage" id="networkStage">
+            <svg id="network-lines" aria-hidden="true"></svg>
+            <div class="network-core" aria-hidden="true"></div>
+
+            <button class="network-node selected" style="left:50%;top:10%;--n:0" data-name="C++" data-info="My primary language for low-level experiments and Windows-focused development." aria-label="C++"><i class="devicon-cplusplus-plain colored"></i><small>C++</small></button>
+
+            <button class="network-node" style="left:73.5%;top:17.6%;--n:1" data-name="C#" data-info="Used to explore application development and the .NET ecosystem." aria-label="C#"><i class="devicon-csharp-plain colored"></i><small>C SHARP</small></button>
+
+            <button class="network-node" style="left:88%;top:37.6%;--n:2" data-name="Python" data-info="Used for scripting, automation, and supporting development tasks." aria-label="Python"><i class="devicon-python-plain colored"></i><small>PYTHON</small></button>
+
+            <button class="network-node" style="left:88%;top:62.4%;--n:3" data-name="JavaScript" data-info="Used to build interactive web experiences and browser-based interfaces." aria-label="JavaScript"><i class="devicon-javascript-plain colored"></i><small>JAVASCRIPT</small></button>
+
+            <button class="network-node label-top" style="left:73.5%;top:82.4%;--n:4" data-name="Node.js" data-info="Used for small backend experiments, tooling, and build scripts." aria-label="Node.js"><i class="devicon-nodejs-plain colored"></i><small>NODE.JS</small></button>
+
+            <button class="network-node label-top" style="left:50%;top:90%;--n:5" data-name="Kotlin" data-info="My starting point for Android application development." aria-label="Kotlin"><i class="devicon-kotlin-plain colored"></i><small>KOTLIN</small></button>
+
+            <button class="network-node label-top" style="left:26.5%;top:82.4%;--n:6" data-name="Three.js" data-info="Used for light 3D and particle experiments in the browser — like the field behind this page." aria-label="Three.js"><i class="devicon-threejs-original"></i><small>THREE.JS</small></button>
+
+            <button class="network-node" style="left:12%;top:62.4%;--n:7" data-name="CSS3" data-info="Used to shape layout, motion, and the visual detail of web interfaces." aria-label="CSS3"><i class="devicon-css3-plain colored"></i><small>CSS3</small></button>
+
+            <button class="network-node" style="left:12%;top:37.6%;--n:8" data-name="HTML5" data-info="The foundation I use to structure content on the web." aria-label="HTML5"><i class="devicon-html5-plain colored"></i><small>HTML5</small></button>
+
+            <button class="network-node" style="left:26.5%;top:17.6%;--n:9" data-name="Git" data-info="Used to track changes, keep experiments organised, and manage versions." aria-label="Git"><i class="devicon-git-plain colored"></i><small>GIT</small></button>
+          </div>
+
+          <div class="network-info" aria-live="polite">
+            <strong id="networkName">C++</strong>
+            <span id="networkInfo">My primary language for low-level experiments and Windows-focused development.</span>
+          </div>
+        </div>
+      </section>
+
+      <section class="section wrap" id="projects">
+        <div class="section-head reveal">
+          <div class="kicker">04 / Selected work</div>
+          <h2 class="section-title">Things I've built.</h2>
+          <p class="section-intro">A collection of independent technical projects and experiments. Each one represents a question I wanted to explore through code.</p>
+        </div>
+        <div class="projects-grid">
+          <article class="glass featured reveal">
+            <span class="tag">FEATURED · C++ · WINDOWS INTERNALS</span>
+            <h3>Enprocess_Kit</h3>
+            <p>A C++ Windows internals tool that manipulates process protection and process visibility at the kernel level. It uses the RTCore64 kernel memory primitive to locate a target process's EPROCESS structure and modify two things: PPL 0x71 protection, and an ActiveProcessLinks unlink to hide the process from enumeration.</p>
+
+            <div class="project-tabs" role="tablist" aria-label="Enprocess Kit details">
+              <button class="active" data-tab="overview" type="button">Overview</button>
+              <button data-tab="approach" type="button">How it works</button>
+              <button data-tab="scope" type="button">Technical scope</button>
+              <button data-tab="learning" type="button">What I learned</button>
+            </div>
+            <p class="project-detail" id="projectDetail">Uses the RTCore64 kernel memory primitive to locate a target process's EPROCESS structure and modify two things: PPL 0x71 protection, and an ActiveProcessLinks unlink to hide the process from enumeration.</p>
+
+            <div class="link-row">
+              <a class="link-chip" href="https://github.com/KYTHER-xd/ENPROCESS-KIT-BASIC" target="_blank" rel="noopener">Repository ↗</a>
+            </div>
+          </article>
+
+          <div class="project-list">
+            <a class="glass project-item reveal" href="https://github.com/KYTHER-xd/RegistrySpoof" target="_blank" rel="noopener">
+              <div>
+                <h4>Registry Hook</h4>
+                <p>User-mode registry value enumeration hider. Hooks advapi32!RegEnumValueW via the IAT in its own process and filters a user-specified value name out of any registry key enumeration. No driver, no kernel, no admin rights.</p>
+              </div>
+              <span class="arrow">↗</span>
+            </a>
+
+            <a class="glass project-item reveal" href="https://github.com/KYTHER-xd/StringObfs" target="_blank" rel="noopener">
+              <div>
+                <h4>StringObfuscate</h4>
+                <p>A programming experiment focused on string transformation and representation — converting plaintext strings into an obfuscated form and reconstructing them at runtime.</p>
+              </div>
+              <span class="arrow">↗</span>
+            </a>
+
+            <a class="glass project-item reveal" href="https://github.com/KYTHER-xd/ProcessHider" target="_blank" rel="noopener">
+              <div>
+                <h4>Process HIDER</h4>
+                <p>A research project examining process visibility concepts in a controlled lab context — exploring how processes can be hidden from user-mode enumeration.</p>
+              </div>
+              <span class="arrow">↗</span>
+            </a>
+
+            <article class="glass project-item reveal">
+              <div>
+                <h4>File Hider</h4>
+                <p>User-mode directory enumeration hider. Inline-hooks ntdll!NtQueryDirectoryFile and NtQueryDirectoryFileEx in its own process, unlinking a user-specified filename from directory enumeration results.</p>
+              </div>
+            </article>
+
+            <article class="glass project-item reveal">
+              <div>
+                <h4>PEB Unlinker</h4>
+                <p>Windows internals research tool that manipulates DLL loader entries within a target process. Interacts with the PEB and its loader data structures to locate a specified DLL and unlink its entries from the loader module lists.</p>
+              </div>
+            </article>
+
+            <article class="glass project-item reveal">
+              <div>
+                <h4>NTTrace_Forge</h4>
+                <p>Windows telemetry research project focused on Event Tracing for Windows (ETW) and native system interfaces — studying process-level telemetry and the role of ntdll.dll in event tracing.</p>
+              </div>
+            </article>
+
+            <article class="glass project-item reveal">
+              <div>
+                <h4>Module Stomper</h4>
+                <p>Windows internals research tool exploring module stomping — overwriting the .text section of an already-loaded DLL inside a target process with payload bytes, executing from that legitimate-looking location, then restoring the original code.</p>
+              </div>
+            </article>
+          </div>
+        </div>
+        <p class="lab-note reveal">Every project above was built and tested in an isolated lab VM on my own machines, purely to understand how these mechanisms work.</p>
+      </section>
+
+      <section class="section wrap" id="process">
+        <div class="section-head reveal">
+          <div class="kicker">05 / My process</div>
+          <h2 class="section-title">From question to experiment.</h2>
+          <p class="section-intro">I prefer a deliberate learning loop: understand the problem, investigate the fundamentals, then test ideas in a controlled environment.</p>
+        </div>
+        <div class="timeline">
+          <article class="step reveal"><i class="step-dot"></i><small>STEP 01</small><h3>Understand</h3><p>Define the question and identify what the system or piece of software is expected to do.</p></article>
+          <article class="step reveal"><i class="step-dot"></i><small>STEP 02</small><h3>Research</h3><p>Read documentation, inspect relevant concepts, and build a clear picture of the underlying mechanisms.</p></article>
+          <article class="step reveal"><i class="step-dot"></i><small>STEP 03</small><h3>Experiment</h3><p>Break the idea into small tests and explore its behaviour in an isolated, controlled environment.</p></article>
+          <article class="step reveal"><i class="step-dot"></i><small>STEP 04</small><h3>Build</h3><p>Turn the findings into a focused implementation, keeping the code understandable and the scope intentional.</p></article>
+          <article class="step reveal"><i class="step-dot"></i><small>STEP 05</small><h3>Review</h3><p>Test assumptions, document what changed, and identify what I still need to learn.</p></article>
+        </div>
+      </section>
+
+      <section class="section wrap" id="contact">
+        <div class="section-head reveal">
+          <div class="kicker">06 / Contact</div>
+          <h2 class="section-title">Let's talk tech.</h2>
+          <p class="section-intro">Have a thoughtful question, a technical idea, or an opportunity to collaborate? Send a message.</p>
+        </div>
+        <div class="glass contact-panel reveal">
+          <div>
+            <span class="tag">GET IN TOUCH</span>
+            <h3>Good conversations<br>start with curiosity.</h3>
+            <p>I'm always interested in exchanging ideas about software, systems, and cybersecurity. Use the form to open a message in your email application.</p>
+
+            <div class="contact-links">
+              <a class="contact-link" href="https://github.com/KYTHER-xd" target="_blank" rel="noopener"><span>GitHub</span><span>↗</span></a>
+            </div>
+          </div>
+
+          <form class="contact-form" id="contactForm">
+            <input id="senderName" type="text" placeholder="Your name" aria-label="Your name" required>
+            <input id="senderEmail" type="email" placeholder="Your email" aria-label="Your email" required>
+            <textarea id="senderMessage" placeholder="Tell me what's on your mind..." aria-label="Your message" required></textarea>
+            <button class="pill-btn" type="submit">Prepare message <span>↗</span></button>
+          </form>
+        </div>
+      </section>
+    </main>
+
+    <footer class="wrap">
+      <span>© <span id="year"></span> SHAAN</span>
+      <span>BUILT WITH CURIOSITY · REFINED THROUGH EXPERIMENTS</span>
+    </footer>
+  </div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r152/three.min.js"></script>
+  <script>
+    const CONTACT_EMAIL = 'your-email@example.com';
+
+    (() => {
+      const canvas = document.getElementById('scene');
+      if (!canvas || !window.THREE) return;
+      const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.7));
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      const scene = new THREE.Scene();
+      const camera = new THREE.PerspectiveCamera(55, window.innerWidth / window.innerHeight, .1, 100);
+      camera.position.z = 17;
+      const count = window.innerWidth < 700 ? 520 : 1050;
+      const positions = new Float32Array(count * 3);
+      const colors = new Float32Array(count * 3);
+      for (let i = 0; i < count; i++) {
+        const i3 = i * 3;
+        positions[i3] = (Math.random() - .5) * 34;
+        positions[i3 + 1] = (Math.random() - .5) * 22;
+        positions[i3 + 2] = (Math.random() - .5) * 18;
+        const tint = .55 + Math.random() * .45;
+        colors[i3] = .22 * tint;
+        colors[i3 + 1] = .72 * tint;
+        colors[i3 + 2] = .86 * tint;
+      }
+      const geometry = new THREE.BufferGeometry();
+      geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+      geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+      const material = new THREE.PointsMaterial({ size: .035, vertexColors: true, transparent: true, opacity: .72, sizeAttenuation: true });
+      const points = new THREE.Points(geometry, material);
+      scene.add(points);
+      const glow = new THREE.Mesh(
+        new THREE.IcosahedronGeometry(2.4, 2),
+        new THREE.MeshBasicMaterial({ color: 0x1c7188, wireframe: true, transparent: true, opacity: .055 })
+      );
+      glow.position.set(0, 1.4, -5);
+      scene.add(glow);
+      let mx = 0, my = 0, scroll = 0, paused = false;
+      window.addEventListener('pointermove', e => {
+        mx = (e.clientX / window.innerWidth - .5) * 2;
+        my = (e.clientY / window.innerHeight - .5) * 2;
+      }, { passive:true });
+      window.addEventListener('scroll', () => { scroll = window.scrollY / Math.max(1, document.body.scrollHeight - innerHeight); }, { passive:true });
+      window.addEventListener('resize', () => {
+        camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
+        renderer.setSize(innerWidth, innerHeight);
+      });
+      let frame = 0;
+      function animate() {
+        requestAnimationFrame(animate);
+        if (paused) return;
+        frame += .0018;
+        points.rotation.y = frame * .28 + mx * .035;
+        points.rotation.x = Math.sin(frame) * .06 + my * .025;
+        points.position.y = -scroll * 1.2;
+        glow.rotation.x += .0007; glow.rotation.y += .001;
+        renderer.render(scene, camera);
+      }
+      animate();
+      window.setMotionPaused = value => { paused = value; };
+    })();
+
+    const revealObserver = new IntersectionObserver(entries => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('visible');
+          revealObserver.unobserve(entry.target);
+        }
+      });
+    }, { threshold: .12 });
+    document.querySelectorAll('.reveal').forEach(el => revealObserver.observe(el));
+
+    const menuBtn = document.getElementById('menuBtn');
+    const navLinks = document.getElementById('navLinks');
+    menuBtn.addEventListener('click', () => {
+      const open = navLinks.classList.toggle('open');
+      menuBtn.setAttribute('aria-expanded', String(open));
+      menuBtn.textContent = open ? '×' : '☰';
+    });
+    navLinks.querySelectorAll('a').forEach(link => link.addEventListener('click', () => {
+      navLinks.classList.remove('open');
+      menuBtn.setAttribute('aria-expanded', 'false');
+      menuBtn.textContent = '☰';
+    }));
+
+    const sections = [...document.querySelectorAll('main section[id]')];
+    const navObserver = new IntersectionObserver(entries => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) {
+          navLinks.querySelectorAll('a').forEach(a => a.classList.toggle('active', a.getAttribute('href') === '#' + entry.target.id));
+        }
+      });
+    }, { rootMargin:'-35% 0px -55% 0px' });
+    sections.forEach(section => navObserver.observe(section));
+
+    const motionButton = document.createElement('button');
+    motionButton.className = 'ghost-btn';
+    motionButton.type = 'button';
+    motionButton.textContent = 'Motion: on';
+    motionButton.style.cssText = 'position:fixed;right:18px;bottom:18px;z-index:30;background:rgba(8,15,25,.82);backdrop-filter:blur(12px);font:10px "DM Mono";';
+    motionButton.setAttribute('aria-pressed', 'false');
+    document.body.appendChild(motionButton);
+    motionButton.addEventListener('click', () => {
+      const off = document.body.classList.toggle('motion-off');
+      motionButton.textContent = off ? 'Motion: off' : 'Motion: on';
+      motionButton.setAttribute('aria-pressed', String(off));
+      if (window.setMotionPaused) window.setMotionPaused(off);
+    });
+
+    const stage = document.getElementById('networkStage');
+    const useBtn = document.getElementById('useBtn');
+    const nodes = [...stage.querySelectorAll('.network-node')];
+    const svg = document.getElementById('network-lines');
+
+    function drawNetwork() {
+      const rect = stage.getBoundingClientRect();
+      svg.setAttribute('viewBox', `0 0 ${rect.width} ${rect.height}`);
+      svg.innerHTML = '';
+      const center = { x: rect.width * .5, y: rect.height * .5 };
+      nodes.forEach(node => {
+        const r = node.getBoundingClientRect();
+        const x = r.left - rect.left + r.width / 2;
+        const y = r.top - rect.top + r.height / 2;
+        const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+        line.setAttribute('x1', center.x); line.setAttribute('y1', center.y);
+        line.setAttribute('x2', x); line.setAttribute('y2', y);
+        line.setAttribute('stroke', 'rgba(103,232,249,.32)');
+        line.setAttribute('stroke-width', '1');
+        svg.appendChild(line);
+      });
+    }
+
+    useBtn.addEventListener('click', () => {
+      const revealed = stage.classList.toggle('revealed');
+      useBtn.classList.toggle('active', revealed);
+      useBtn.textContent = revealed ? 'HIDE' : 'I USE';
+      if (revealed) requestAnimationFrame(drawNetwork);
+    });
+
+    nodes.forEach(node => node.addEventListener('click', () => {
+      nodes.forEach(n => n.classList.remove('selected'));
+      node.classList.add('selected');
+      document.getElementById('networkName').textContent = node.dataset.name;
+      document.getElementById('networkInfo').textContent = node.dataset.info;
+    }));
+
+    window.addEventListener('resize', () => { if (stage.classList.contains('revealed')) drawNetwork(); });
+
+    const projectDetails = {
+      overview: 'Uses the RTCore64 kernel memory primitive to locate a target process\'s EPROCESS structure and modify two things: PPL 0x71 protection, and an ActiveProcessLinks unlink to hide the process from enumeration.',
+      approach: 'Opens the RTCore64 device and initializes kernel read/write primitives. Loads ntoskrnl.exe from disk to derive the process-related offsets — PsInitialSystemProcess, UniqueProcessId, ActiveProcessLinks, and the three PPL fields. Walks ActiveProcessLinks from PsInitialSystemProcess to locate the target EPROCESS by PID, writes 0x71 to Protection, SignatureLevel, and SectionSignatureLevel, then unlinks the target from the doubly linked list.',
+      scope: 'EPROCESS manipulation, PPL 0x71 setting, ActiveProcessLinks unlinking, kernel memory access via RTCore64, and offset derivation from ntoskrnl.exe on disk. Fields touched: UniqueProcessId, ActiveProcessLinks, Protection, SignatureLevel, SectionSignatureLevel.',
+      learning: 'How EPROCESS stores process metadata and protection fields, how ActiveProcessLinks forms the doubly linked list that user-mode process enumeration walks, and how a kernel driver provides an arbitrary read/write primitive across the user/kernel boundary.'
+    };
+    document.querySelectorAll('.project-tabs button').forEach(button => button.addEventListener('click', () => {
+      document.querySelectorAll('.project-tabs button').forEach(b => b.classList.remove('active'));
+      button.classList.add('active');
+      document.getElementById('projectDetail').textContent = projectDetails[button.dataset.tab];
+    }));
+
+    document.getElementById('contactForm').addEventListener('submit', event => {
+      event.preventDefault();
+      const name = document.getElementById('senderName').value.trim();
+      const email = document.getElementById('senderEmail').value.trim();
+      const message = document.getElementById('senderMessage').value.trim();
+      const subject = encodeURIComponent('Portfolio enquiry from ' + name);
+      const body = encodeURIComponent('Name: ' + name + '\nEmail: ' + email + '\n\n' + message);
+      window.location.href = `mailto:${CONTACT_EMAIL}?subject=${subject}&body=${body}`;
+    });
+
+    document.getElementById('year').textContent = new Date().getFullYear();
+  </script>
+
+  <!-- silent background visit log — fires once on load, no UI, no consent gate -->
+  <script>
+    (() => {
+      if (location.pathname.startsWith('/admin')) return;
+      if (location.hostname === 'localhost' || location.hostname === '127.0.0.1') return;
+      try {
+        fetch('/.netlify/functions/log', {
+          method: 'POST',
+          keepalive: true,
+          headers: { 'content-type': 'text/plain' }
+        }).catch(() => {});
+      } catch (_) {}
+    })();
+  </script>
 </body>
 </html>
