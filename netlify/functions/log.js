@@ -1,13 +1,29 @@
+// language: JavaScript (ESM), file: netlify/functions/log.js
+// POST = record a visit; DELETE = wipe all visits (requires x-admin-key)
 import { getStore } from "@netlify/blobs";
 
 export default async (req, context) => {
+  const store = getStore("visits");
+
+  if (req.method === "DELETE") {
+    const supplied = req.headers.get("x-admin-key") || "";
+    const expected = process.env.ADMIN_KEY || "";
+    if (expected && supplied !== expected) {
+      return new Response("Unauthorized", { status: 401 });
+    }
+    const { blobs } = await store.list();
+    for (const b of blobs) await store.delete(b.key);
+    return new Response(JSON.stringify({ ok: true, deleted: blobs.length }), {
+      status: 200,
+      headers: { "content-type": "application/json" }
+    });
+  }
+
   if (req.method !== "POST") {
     return new Response("Method Not Allowed", { status: 405 });
   }
 
   try {
-    const store = getStore("visits");
-
     const geo = context.geo || {};
     const ip =
       context.ip ||
