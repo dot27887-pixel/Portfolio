@@ -5,90 +5,331 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Admin — Visitor Log</title>
 <style>
-  body{font-family:monospace;padding:16px;background:#111;color:#eee;margin:0}
-  h2{font-family:Arial,sans-serif}
-  table{border-collapse:collapse;width:100%;font-size:12px}
-  th,td{border:1px solid #333;padding:6px;text-align:left;vertical-align:top;word-break:break-word}
-  th{background:#222}
-  button,input{padding:8px 12px;margin:0 8px 12px 0;font-size:14px}
-  input{background:#1a1a1a;color:#eee;border:1px solid #444;border-radius:4px}
-  .wrap{overflow-x:auto}
-  #status{color:#999;font-size:13px;margin-bottom:10px}
+  :root{color-scheme:dark}
+  *{box-sizing:border-box}
+  body{font-family:system-ui,-apple-system,Arial,sans-serif;padding:20px;background:#0a0a0c;color:#e6e6e6;margin:0;min-height:100vh}
+  h1{margin:0 0 4px;font-size:22px;font-weight:700;letter-spacing:-.3px}
+  h1 span{color:#1a7f37}
+  .sub{color:#666;font-size:13px;margin:0 0 20px}
+  h3{margin:0 0 12px;font-size:12px;color:#888;text-transform:uppercase;letter-spacing:1.5px;font-weight:600}
+  .bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:16px}
+  button,input,select{padding:9px 14px;font-size:13px;background:#16161a;color:#e6e6e6;border:1px solid #2a2a30;border-radius:6px;font-family:inherit}
+  button{cursor:pointer;transition:background .15s,border-color .15s}
+  button:hover{background:#1f1f25;border-color:#3a3a42}
+  button.danger{background:#3a1414;border-color:#5a1e1e;color:#ff8080}
+  button.danger:hover{background:#5a1e1e}
+  button.primary{background:#1a7f37;border-color:#1a7f37;color:#fff}
+  button.primary:hover{background:#22994a;border-color:#22994a}
+  button:disabled{opacity:.5;cursor:not-allowed}
+  input{flex:1;min-width:200px}
+  input:focus,select:focus{outline:none;border-color:#1a7f37}
+  .panel{background:#121216;border:1px solid #222228;border-radius:10px;padding:18px;margin-bottom:16px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(370px,1fr));gap:14px}
+  .card{background:#16161c;border:1px solid #25252c;border-radius:10px;padding:14px;font-size:13px;line-height:1.5;transition:border-color .15s}
+  .card:hover{border-color:#35353f}
+  .card-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;padding-bottom:10px;border-bottom:1px solid #25252c;gap:10px}
+  .card .row{display:flex;justify-content:space-between;gap:10px;padding:3px 0;font-size:12.5px}
+  .card .k{color:#777;flex-shrink:0}
+  .card .v{color:#e6e6e6;text-align:right;word-break:break-word;max-width:66%}
+  .card a{color:#5ab8ff;text-decoration:none}
+  .card a:hover{text-decoration:underline}
+  .tag{display:inline-block;padding:2px 8px;border-radius:4px;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;background:#1a7f37;color:#fff}
+  .mono{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11px;color:#7fd}
+  .empty{text-align:center;color:#555;padding:60px 20px;font-style:italic}
+  #status{color:#888;font-size:13px;margin-bottom:14px;min-height:18px}
+  .hidden{display:none !important}
+  .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-bottom:16px}
+  .stat{background:#121216;border:1px solid #222228;border-radius:8px;padding:14px}
+  .stat .n{font-size:24px;font-weight:700;color:#fff;line-height:1}
+  .stat .l{font-size:11px;color:#777;text-transform:uppercase;letter-spacing:1px;margin-top:6px}
+  .sep{height:1px;background:#25252c;margin:10px 0}
+  #gate{max-width:420px;margin:60px auto;background:#121216;border:1px solid #222228;border-radius:12px;padding:26px}
+  #gate h2{margin:0 0 6px;font-size:19px}
+  #gate .sub{margin:0 0 16px}
+  #gate input{width:100%;margin-bottom:12px;min-width:0}
+  #gate button{width:100%;padding:11px}
+  #gate .err{color:#ff8080;font-size:12.5px;min-height:18px;margin-top:10px;text-align:center}
+  #app{display:none}
 </style>
 </head>
 <body>
-  <h2>Visitor Log</h2>
-  <div>
+
+<div id="gate">
+  <h2>Visitor Dashboard</h2>
+  <p class="sub">Enter the ADMIN_KEY value to open the dashboard.</p>
+  <input id="gateKey" type="password" placeholder="Admin key" autocomplete="off">
+  <button id="gateBtn" class="primary">Unlock</button>
+  <div class="err" id="gateErr"></div>
+</div>
+
+<div id="app">
+  <h1>Visitor <span>Dashboard</span></h1>
+  <p class="sub">Netlify Blobs · enriched via ipinfo.io in your browser</p>
+
+  <div class="bar">
     <input id="key" type="password" placeholder="Admin key">
-    <button id="save">Save key</button>
+    <button id="save" class="primary">Save key</button>
     <button id="refresh">Refresh</button>
+    <button id="clear" class="danger">Clear all logs</button>
+    <button id="logout">Logout</button>
   </div>
   <div id="status"></div>
-  <div class="wrap">
-    <table id="t">
-      <thead>
-        <tr>
-          <th>Time</th><th>IP</th><th>Country</th><th>Region</th>
-          <th>City</th><th>Device</th><th>Referer</th>
-        </tr>
-      </thead>
-      <tbody></tbody>
-    </table>
+
+  <div id="stats" class="stats hidden"></div>
+
+  <div class="panel">
+    <div class="bar" style="margin-bottom:14px">
+      <h3 style="margin:0">Visits</h3>
+      <select id="filter" style="margin-left:auto;width:auto">
+        <option value="">All visits</option>
+        <option value="mobile">Mobile only</option>
+        <option value="desktop">Desktop only</option>
+      </select>
+    </div>
+    <div id="visits" class="grid"></div>
   </div>
+</div>
 
 <script>
-var keyInput = document.getElementById('key');
-keyInput.value = localStorage.getItem('adminKey') || '';
+/* ===== GATE ===== */
+const gate = document.getElementById('gate');
+const app = document.getElementById('app');
+const gateKey = document.getElementById('gateKey');
+const gateBtn = document.getElementById('gateBtn');
+const gateErr = document.getElementById('gateErr');
 
-document.getElementById('save').onclick = function () {
+function unlock() {
+  const k = gateKey.value;
+  if (!k) { gateErr.textContent = 'Enter the admin key'; return; }
+  gateErr.textContent = '';
+  localStorage.setItem('adminKey', k);
+  document.getElementById('key').value = k;
+  gate.style.display = 'none';
+  app.style.display = 'block';
+  load();
+}
+gateBtn.onclick = unlock;
+gateKey.addEventListener('keydown', e => { if (e.key === 'Enter') unlock(); });
+
+document.getElementById('logout').onclick = () => {
+  localStorage.removeItem('adminKey');
+  document.getElementById('key').value = '';
+  allRows = [];
+  app.style.display = 'none';
+  gate.style.display = 'block';
+  gateKey.value = '';
+};
+
+/* ===== DASHBOARD ===== */
+const keyInput = document.getElementById('key');
+keyInput.value = localStorage.getItem('adminKey') || '';
+let allRows = [];
+let ipCache = {};
+
+const $ = id => document.getElementById(id);
+
+$('save').onclick = () => {
   localStorage.setItem('adminKey', keyInput.value);
   load();
 };
-document.getElementById('refresh').onclick = load;
+$('refresh').onclick = load;
+$('filter').onchange = render;
+
+$('clear').onclick = async () => {
+  if (!confirm('Delete ALL visit records? Cannot be undone.')) return;
+  const btn = $('clear');
+  btn.disabled = true;
+  try {
+    const r = await fetch('/.netlify/functions/log', {
+      method: 'DELETE',
+      headers: { 'x-admin-key': keyInput.value || '' }
+    });
+    if (r.status === 401) { alert('Wrong admin key'); return; }
+    const j = await r.json();
+    if (!j.ok) throw new Error(j.error || 'HTTP ' + r.status);
+    alert('Deleted ' + j.deleted + ' record(s).');
+    load();
+  } catch (e) {
+    alert('Clear failed: ' + e.message);
+  } finally {
+    btn.disabled = false;
+  }
+};
+
+function escHtml(s) {
+  return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({
+    '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
+  }[c]));
+}
+
+/* Parse user-agent into browser / OS / kind */
+function parseDevice(ua) {
+  if (!ua) return { browser: '—', os: '—', kind: 'unknown', label: 'Unknown' };
+  const u = ua;
+
+  let browser = 'Unknown';
+  if (/Edg\//.test(u)) browser = 'Edge';
+  else if (/OPR\/|Opera/.test(u)) browser = 'Opera';
+  else if (/Chrome\//.test(u) && !/Chromium/.test(u)) browser = 'Chrome';
+  else if (/Firefox\//.test(u)) browser = 'Firefox';
+  else if (/Safari\//.test(u) && !/Chrome/.test(u)) browser = 'Safari';
+  else if (/MSIE|Trident/.test(u)) browser = 'IE';
+  else if (/curl\//.test(u)) browser = 'curl';
+  else if (/python-requests|Python/.test(u)) browser = 'Python';
+  else if (/bot|crawler|spider/i.test(u)) browser = 'Bot';
+
+  let os = 'Unknown';
+  if (/Windows NT 10\.0/.test(u)) os = 'Windows 10/11';
+  else if (/Windows NT 6\.3/.test(u)) os = 'Windows 8.1';
+  else if (/Windows NT 6\.1/.test(u)) os = 'Windows 7';
+  else if (/Windows/.test(u)) os = 'Windows';
+  else if (/Android/.test(u)) os = 'Android';
+  else if (/iPhone|iPad|iPod/.test(u)) os = 'iOS';
+  else if (/Mac OS X/.test(u)) os = 'macOS';
+  else if (/Linux/.test(u)) os = 'Linux';
+
+  const kind = /Mobi|Android|iPhone|iPad/.test(u) ? 'mobile'
+             : /Tablet|iPad/.test(u) ? 'tablet'
+             : 'desktop';
+
+  return { browser, os, kind, label: `${browser} · ${os}` };
+}
+
+async function ipInfo(ip) {
+  if (!ip || ip === 'unknown') return null;
+  if (ipCache[ip]) return ipCache[ip];
+  try {
+    const r = await fetch(`https://ipinfo.io/${encodeURIComponent(ip)}/json`);
+    if (!r.ok) return null;
+    const data = await r.json();
+    ipCache[ip] = data;
+    return data;
+  } catch { return null; }
+}
+
+function updateStats(rows) {
+  const stats = $('stats');
+  if (rows.length === 0) { stats.classList.add('hidden'); return; }
+  const uniq = new Set(rows.map(r => r.ip).filter(i => i && i !== 'unknown'));
+  const mob = rows.filter(r => parseDevice(r.device).kind === 'mobile').length;
+  const desk = rows.filter(r => parseDevice(r.device).kind === 'desktop').length;
+  stats.classList.remove('hidden');
+  stats.innerHTML = `
+    <div class="stat"><div class="n">${rows.length}</div><div class="l">Total visits</div></div>
+    <div class="stat"><div class="n">${uniq.size}</div><div class="l">Unique IPs</div></div>
+    <div class="stat"><div class="n">${mob}</div><div class="l">Mobile</div></div>
+    <div class="stat"><div class="n">${desk}</div><div class="l">Desktop</div></div>`;
+}
+
+function rowLine(k, v, isLink) {
+  if (!v && v !== 0) return '';
+  const val = isLink
+    ? `<a href="${escHtml(v)}" target="_blank" rel="noopener">${escHtml(v)}</a>`
+    : escHtml(v);
+  return `<div class="row"><span class="k">${k}</span><span class="v">${val}</span></div>`;
+}
+
+async function render() {
+  const box = $('visits');
+  const filter = $('filter').value;
+  const rows = allRows.filter(r => {
+    if (!filter) return true;
+    return parseDevice(r.device).kind === filter;
+  });
+
+  updateStats(allRows);
+
+  if (rows.length === 0) {
+    box.innerHTML = '<div class="empty">No visits yet.</div>';
+    return;
+  }
+
+  box.innerHTML = '';
+  const cards = [];
+  for (const row of rows) {
+    const dev = parseDevice(row.device);
+    const ipSafe = escHtml(row.ip);
+    const card = document.createElement('div');
+    card.className = 'card';
+    card.innerHTML = `
+      <div class="card-head">
+        <span class="tag">${escHtml(dev.kind)}</span>
+        <span class="mono">${escHtml((row.time || '').replace('T',' ').slice(0,19))}</span>
+      </div>
+      ${rowLine('IP', row.ip, true)}
+      <div class="row"><span class="k">Location</span><span class="v" data-loc="${ipSafe}">${escHtml([row.city,row.region,row.country].filter(Boolean).join(', ') || '—')}</span></div>
+      <div class="sep"></div>
+      ${rowLine('Browser', dev.browser)}
+      ${rowLine('OS', dev.os)}
+      ${rowLine('User-Agent', row.device)}
+      <div class="sep"></div>
+      <div class="enrich" data-ip="${ipSafe}"></div>
+      ${row.referer ? rowLine('Referer', row.referer) : ''}
+    `;
+    box.appendChild(card);
+    cards.push({ card, row, ipSafe });
+  }
+
+  // enrich each unique IP once, then fill all cards for that IP
+  const byIp = {};
+  cards.forEach(c => { (byIp[c.ipSafe] = byIp[c.ipSafe] || []).push(c); });
+  for (const ip of Object.keys(byIp)) {
+    const info = await ipInfo(ip);
+    if (!info) continue;
+    const locStr = [info.city, info.region, info.country].filter(Boolean).join(', ');
+    const locLink = info.loc
+      ? ` <a href="https://www.google.com/maps?q=${encodeURIComponent(info.loc)}" target="_blank" rel="noopener">📍 map</a>`
+      : '';
+    const gpsLine = info.loc
+      ? `<div class="row"><span class="k">GPS</span><span class="v mono">${escHtml(info.loc)}</span></div>`
+      : '';
+    const enrichHtml = [
+      rowLine('ISP / Org', info.org),
+      rowLine('Hostname', info.hostname),
+      gpsLine,
+      rowLine('Timezone', info.timezone),
+      rowLine('Postal', info.postal)
+    ].filter(Boolean).join('');
+
+    byIp[ip].forEach(({ card }) => {
+      const locEl = card.querySelector(`[data-loc="${ip}"]`);
+      if (locEl && locStr) locEl.innerHTML = escHtml(locStr) + locLink;
+      const enrEl = card.querySelector(`.enrich[data-ip="${ip}"]`);
+      if (enrEl) enrEl.innerHTML = enrichHtml;
+    });
+  }
+}
 
 async function load() {
-  var status = document.getElementById('status');
-  var tb = document.querySelector('#t tbody');
+  const status = $('status');
   status.textContent = 'Loading...';
   try {
-    var r = await fetch('/.netlify/functions/list', {
+    const r = await fetch('/.netlify/functions/list', {
       headers: { 'x-admin-key': keyInput.value || '' }
     });
     if (r.status === 401) {
       status.textContent = 'Wrong or missing admin key.';
-      tb.innerHTML = '';
+      allRows = [];
+      render();
       return;
     }
     if (!r.ok) throw new Error('HTTP ' + r.status);
-    var data = await r.json();
-    tb.innerHTML = '';
-    if (!Array.isArray(data) || data.length === 0) {
-      tb.innerHTML = '<tr><td colspan="7">No visits yet.</td></tr>';
-      status.textContent = '';
-      return;
-    }
-    for (var i = 0; i < data.length; i++) {
-      var row = data[i];
-      var tr = document.createElement('tr');
-      tr.innerHTML =
-        '<td></td><td></td><td></td><td></td><td></td><td></td><td></td>';
-      var cells = tr.children;
-      cells[0].textContent = row.time || '';
-      cells[1].textContent = row.ip || '';
-      cells[2].textContent = row.country || '';
-      cells[3].textContent = row.region || '';
-      cells[4].textContent = row.city || '';
-      cells[5].textContent = row.device || '';
-      cells[6].textContent = row.referer || '';
-      tb.appendChild(tr);
-    }
-    status.textContent = data.length + ' visit(s).';
+    allRows = await r.json();
+    if (!Array.isArray(allRows)) allRows = [];
+    status.textContent = `Loaded ${allRows.length} record(s)`;
+    render();
   } catch (e) {
-    status.textContent = 'Error loading log: ' + e.message;
+    status.textContent = 'Error: ' + e.message;
   }
 }
 
-load();
+/* auto-open if a key is already stored */
+if (localStorage.getItem('adminKey')) {
+  gate.style.display = 'none';
+  app.style.display = 'block';
+  keyInput.value = localStorage.getItem('adminKey');
+  load();
+}
 </script>
 </body>
 </html>
